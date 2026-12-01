@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="theme-color" content="#07090f" />
+  <title>STICKMAN: 10 by Ivan</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <!-- Portrait Orientation Guard for Mobile -->
+  <div id="rotate-overlay" class="rotate-overlay" aria-hidden="true">
+    <div class="rotate-card">
+      <div class="phone-icon">
+        <div class="phone-screen"></div>
+      </div>
+      <h2>ROTATE DEVICE TO LANDSCAPE</h2>
+      <p><strong>STICKMAN: 10 by Ivan</strong> is locked to 16:9 widescreen landscape for dual-thumb combat.</p>
+    </div>
+  </div>
+
+  <!-- 16:9 Widescreen Viewport Stage -->
+  <div id="app-root" class="app-root">
+    <div id="stage-frame" class="stage-frame">
+      <!-- Primary Game & Title Canvas (DPR synced to 1280x720 logical space) -->
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- ================= TITLE SCREEN OVERLAY ================= -->
+      <section id="screen-title" class="screen screen-title active">
+        <div class="title-vignette"></div>
+        <div class="title-top-row">
+          <div class="title-header-badge" data-i18n="title.badge">2D ACTION COMBAT // 5 CHAPTERS • LEVELS 1–50</div>
+          <div class="title-top-actions">
+            <div class="lang-switch">
+              <button class="lang-btn" type="button" data-lang="en">EN</button>
+              <button class="lang-btn" type="button" data-lang="id">ID</button>
+            </div>
+            <button id="btn-title-settings" class="btn-ghost" type="button" data-i18n="title.settings">⚙ SETTINGS</button>
+          </div>
+        </div>
+
+        <div class="title-branding">
+          <div class="title-kicker" data-i18n="title.kicker">10-LEVEL WEAPON EVOLUTION</div>
+          <h1 class="game-title">
+            <span class="title-main">STICKMAN</span>
+            <span class="title-sub" data-i18n="title.sub">10 by Ivan</span>
+          </h1>
+        </div>
+
+        <div class="title-actions">
+          <button id="btn-mulai" class="btn-mulai" type="button">
+            <span class="btn-mulai-glow"></span>
+            <span class="btn-mulai-text">MULAI</span>
+            <span class="btn-mulai-sub" data-i18n="title.startSub">TAP TO ENTER CAMPAIGN</span>
+          </button>
+          <div class="title-footer-row">
+            <button id="btn-title-mute" class="btn-icon-pill" type="button" title="Toggle Audio">
+              <span class="audio-label">AUDIO: ON</span>
+            </button>
+            <div class="controls-hint-pill" data-i18n="title.controls">
+              MOBILE: ANALOG / D-PAD + ATK/DASH/SKILL/ULT &nbsp;|&nbsp; PC: WASD + J/K/L/R + Q/E + B/ESC
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= LEVEL SELECT SCREEN ================= -->
+      <section id="screen-levels" class="screen screen-levels">
+        <header class="menu-topbar">
+          <div class="menu-topbar-left">
+            <button id="btn-levels-back" class="btn-ghost" type="button" data-i18n="levels.back">◀ TITLE</button>
+            <div class="menu-title-group">
+              <h2 id="levels-heading" data-i18n="levels.heading">CAMPAIGN MAP (LV. 1–50)</h2>
+              <span id="levels-chapter-subtitle" class="subtitle-chip">CH. 1 — URBAN ROOFTOPS</span>
+            </div>
+          </div>
+          <div class="menu-topbar-right">
+            <div class="stat-pill coins-pill" title="Gold Coins">
+              <span class="coin-dot"></span>
+              <span id="menu-coins">0</span>
+            </div>
+            <div class="stat-pill cores-pill" title="Evolution Cores">
+              <span class="core-diamond">◆</span>
+              <span id="menu-cores">0</span>
+            </div>
+            <div class="stat-pill weapon-pill" id="menu-weapon-badge">
+              T1 • LV. 1
+            </div>
+            <div class="lang-switch">
+              <button class="lang-btn" type="button" data-lang="en">EN</button>
+              <button class="lang-btn" type="button" data-lang="id">ID</button>
+            </div>
+            <button id="btn-open-armory" class="btn-gold" type="button" data-i18n="levels.armory">⚔ ARMORY</button>
+            <button id="btn-levels-settings" class="btn-icon-square" type="button" aria-label="Settings">⚙</button>
+            <button id="btn-levels-mute" class="btn-icon-square" type="button" aria-label="Toggle Sound">🔊</button>
+          </div>
+        </header>
+
+        <!-- Chapter Tabs (Ch 1: 1-10 … Ch 5: 41-50) -->
+        <nav class="chapter-tabs" id="chapter-tabs" aria-label="Chapters"></nav>
+
+        <!-- Level Grid (10 nodes per chapter, 10th node is Colossal Giant Boss) -->
+        <div class="level-map-body">
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+
+        <footer class="menu-footer-bar">
+          <div class="footer-evo-progress">
+            <span id="levels-evo-status">Weapon Lv. 1 — Evolves at Lv. 11</span>
+          </div>
+          <div class="footer-actions">
+            <button id="btn-open-wardrobe" class="btn-gold" type="button" data-i18n="levels.wardrobe">👕 WARDROBE</button>
+            <button id="btn-open-dungeon" class="btn-gold" type="button" data-i18n="levels.dungeon">⚔ DUNGEON</button>
+            <button id="btn-reset-save" class="btn-danger-ghost" type="button" data-i18n="levels.reset">RESET SAVE</button>
+            <button id="btn-play-selected" class="btn-primary" type="button" data-i18n="levels.enter">ENTER STAGE ▶</button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ================= ARMORY & EVOLUTION SCREEN ================= -->
+      <section id="screen-armory" class="screen screen-armory">
+        <header class="menu-topbar">
+          <div class="menu-topbar-left">
+            <button id="btn-armory-back" class="btn-ghost" type="button" data-i18n="armory.back">◀ MAP</button>
+            <div class="menu-title-group">
+              <h2 data-i18n="armory.heading">ARSENAL &amp; SUPPLY FORGE</h2>
+              <span id="armory-tier-badge" class="subtitle-chip">TIER 1 — IRON-BOUND BO STAFF</span>
+            </div>
+          </div>
+          <div class="menu-topbar-right">
+            <div class="stat-pill coins-pill">
+              <span class="coin-dot"></span>
+              <span id="armory-coins">0</span>
+            </div>
+            <div class="stat-pill cores-pill">
+              <span class="core-diamond">◆</span>
+              <span id="armory-cores">0</span>
+            </div>
+            <div class="lang-switch">
+              <button class="lang-btn" type="button" data-lang="en">EN</button>
+              <button class="lang-btn" type="button" data-lang="id">ID</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="armory-layout">
+          <!-- Left: Current Weapon & Next Evolution Preview -->
+          <div class="armory-showcase-col">
+            <div class="weapon-preview-card current-card">
+              <div class="card-header-row">
+                <span class="tier-tag" id="armory-current-tier-tag">TIER 1</span>
+                <span class="level-tag" id="armory-weapon-level">LV. 1</span>
+              </div>
+              <canvas id="preview-current-canvas" width="320" height="135"></canvas>
+              <div class="weapon-name" id="armory-weapon-name">Iron-Bound Bo Staff</div>
+              <div class="weapon-desc" id="armory-weapon-desc">Fast basic hits with a 3-hit spinning combo.</div>
+              <div class="weapon-level-upgrade-row">
+                <button id="btn-level-up-weapon" class="btn-primary btn-full" type="button">
+                  FORGE WEAPON LV.+1 (55G)
+                </button>
+              </div>
+            </div>
+
+            <div class="weapon-preview-card next-card" id="armory-next-card">
+              <div class="card-header-row">
+                <span class="tier-tag next-tag" id="armory-next-tier-tag">NEXT FORM • TIER 2</span>
+                <span class="milestone-tag" id="armory-next-milestone">Evolves at Lv. 11</span>
+              </div>
+              <canvas id="preview-next-canvas" width="320" height="100"></canvas>
+              <div class="next-weapon-name" id="armory-next-name">Shadow Steel Katana</div>
+              <div class="next-weapon-perk" id="armory-next-perk">Faster slashes, dash-strike &amp; crit sparks</div>
+            </div>
+          </div>
+
+          <!-- Right: Stat Upgrades, Consumables Shop & Evolution Trigger -->
+          <div class="armory-upgrades-col">
+            <div class="upgrades-list" id="armory-upgrades-list"></div>
+
+            <!-- Minecraft-style Consumables Supply Row -->
+            <div class="consumables-shop-row">
+              <div class="consumable-shop-card potion-card">
+                <div class="cons-info">
+                  <span class="cons-icon">🧪</span>
+                  <div>
+                    <strong><span data-i18n="armory.potionTitle">Healing Potion</span> (<span id="armory-potion-stock">3</span>)</strong>
+                    <small data-i18n="armory.potionDesc">Restores ~45% Max HP instantly (9s CD)</small>
+                  </div>
+                </div>
+                <button id="btn-buy-potion" class="upgrade-btn" type="button" data-i18n="armory.buyPotion">BUY +1 • 35G</button>
+              </div>
+
+              <div class="consumable-shop-card apple-card">
+                <div class="cons-info">
+                  <span class="cons-icon">🍎</span>
+                  <div>
+                    <strong><span data-i18n="armory.appleTitle">Enchanted Apple</span> (<span id="armory-apple-stock">1</span>)</strong>
+                    <small data-i18n="armory.appleDesc">10s Shield + HP Regen + 35% DMG Reduction</small>
+                  </div>
+                </div>
+                <button id="btn-buy-apple" class="upgrade-btn gold-tint" type="button" data-i18n="armory.buyApple">BUY +1 • 90G</button>
+              </div>
+            </div>
+
+            <div class="armory-evo-banner" id="armory-evo-banner">
+              <div class="evo-banner-info">
+                <strong id="evo-banner-title">10-LEVEL EVOLUTION PROTOCOL</strong>
+                <span id="evo-banner-sub">Defeat the Chapter Giant Boss &amp; pass through the Royal Grand Gate, or forge to Lv. 11 to unlock the next Tier!</span>
+              </div>
+              <button id="btn-trigger-evolution" class="btn-gold" type="button" disabled>EVOLVE TIER</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= WARDROBE & STYLE SCREEN ================= -->
+      <section id="screen-wardrobe" class="screen screen-wardrobe">
+        <header class="menu-topbar">
+          <div class="menu-topbar-left">
+            <button id="btn-wardrobe-back" class="btn-ghost" type="button" data-i18n="wardrobe.back">◀ MAP</button>
+            <div class="menu-title-group">
+              <h2 data-i18n="wardrobe.heading">WARDROBE &amp; STYLE</h2>
+              <span id="wardrobe-preview-badge" class="subtitle-chip" data-i18n="wardrobe.baseFighter">THE FIGHTER</span>
+            </div>
+          </div>
+          <div class="menu-topbar-right">
+            <div class="stat-pill coins-pill">
+              <span class="coin-dot"></span>
+              <span id="wardrobe-coins">0</span>
+            </div>
+            <div class="lang-switch">
+              <button class="lang-btn" type="button" data-lang="en">EN</button>
+              <button class="lang-btn" type="button" data-lang="id">ID</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="wardrobe-layout">
+          <div class="wardrobe-preview-col">
+            <div class="wardrobe-preview-frame">
+              <canvas id="wardrobe-preview-canvas" width="360" height="470"></canvas>
+              <span class="wardrobe-preview-tag" id="wardrobe-form-tag" data-i18n="wardrobe.baseFighter">THE FIGHTER</span>
+            </div>
+            <div id="wardrobe-dev-card" class="wardrobe-dev-card locked">
+              <div class="wardrobe-dev-head">
+                <canvas id="wardrobe-dev-preview-canvas" width="360" height="470"></canvas>
+                <div class="wardrobe-dev-head-copy">
+                  <span id="wardrobe-dev-badge" class="dev-only-badge" data-i18n="wardrobe.devOnly">DEVELOPER ONLY</span>
+                  <strong data-i18n="wardrobe.devSetTitle">Developer Exclusive Fullset</strong>
+                  <p data-i18n="wardrobe.devSetDesc">The Architect / Sovereign Dev: celestial aura, glowing eyes, energy cloak, custom dash afterimages, and the Eden Relic weapon.</p>
+                </div>
+              </div>
+              <button id="btn-toggle-dev-fullset" class="btn-gold" type="button" data-i18n="wardrobe.devLocked" disabled>DEVELOPER ONLY</button>
+              <p id="wardrobe-dev-note" class="wardrobe-dev-note"></p>
+            </div>
+            <p class="wardrobe-note" data-i18n="wardrobe.note">Coins come from stages and the repeatable Dungeon. Starter gear is free; rare sets cost more but never lock older looks.</p>
+          </div>
+
+          <div class="wardrobe-options-col">
+            <div id="wardrobe-slots" class="wardrobe-slots"></div>
+            <div class="wardrobe-color-block">
+              <h4 data-i18n="wardrobe.colors">COLOR DYE</h4>
+              <div id="wardrobe-colors" class="wardrobe-colors"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= DUNGEON OVERVIEW SCREEN ================= -->
+      <section id="screen-dungeon" class="screen screen-dungeon">
+        <header class="menu-topbar">
+          <div class="menu-topbar-left">
+            <button id="btn-dungeon-back" class="btn-ghost" type="button" data-i18n="wardrobe.back">◀ MAP</button>
+            <div class="menu-title-group">
+              <h2 data-i18n="dungeon.heading">ETERNAL DUNGEON</h2>
+              <span class="subtitle-chip" data-i18n="dungeon.subtitle">REPEATABLE VAULT RUN</span>
+            </div>
+          </div>
+          <div class="menu-topbar-right">
+            <div class="stat-pill coins-pill">
+              <span class="coin-dot"></span>
+              <span id="dungeon-coins">0</span>
+            </div>
+            <div class="lang-switch">
+              <button class="lang-btn" type="button" data-lang="en">EN</button>
+              <button class="lang-btn" type="button" data-lang="id">ID</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="dungeon-layout">
+          <div class="dungeon-map-panel">
+            <div class="dungeon-map-heading" data-i18n="dungeon.map">VAULT MAP</div>
+            <canvas id="dungeon-map-canvas" width="620" height="320"></canvas>
+            <div class="dungeon-map-legend">
+              <span><b class="legend-dot group-a"></b><span data-i18n="dungeon.legendA">GROUP A</span></span>
+              <span><b class="legend-dot group-b"></b><span data-i18n="dungeon.legendB">GROUP B</span></span>
+              <span><b class="legend-dot group-c"></b><span data-i18n="dungeon.legendC">GROUP C</span></span>
+              <span><b class="legend-dot group-boss"></b><span data-i18n="dungeon.legendBoss">BOSS</span></span>
+              <span><b class="legend-dot group-dummy"></b><span data-i18n="dungeon.training">TRAINING DUMMIES</span></span>
+            </div>
+          </div>
+          <aside class="dungeon-info-panel">
+            <h3 data-i18n="dungeon.runTitle">VAULT RUN</h3>
+            <p class="dungeon-note" data-i18n="dungeon.note">Unlimited replays. Warm up on the dummies, then clear Groups A → B → C and the Vault Boss for coins.</p>
+            <div class="dungeon-objectives">
+              <div class="dungeon-objective"><span class="dgo-key group-a">A</span><span data-i18n="dungeon.objA">Brawlers &amp; runners</span></div>
+              <div class="dungeon-objective"><span class="dgo-key group-b">B</span><span data-i18n="dungeon.objB">Mixed squad + shields</span></div>
+              <div class="dungeon-objective"><span class="dgo-key group-c">C</span><span data-i18n="dungeon.objC">Elite guard line</span></div>
+              <div class="dungeon-objective"><span class="dgo-key group-boss">☠</span><span data-i18n="dungeon.objBoss">Vault Overseer</span></div>
+            </div>
+            <div class="dungeon-reward-row">
+              <span data-i18n="common.coins">GOLD COINS</span>
+              <strong id="dungeon-reward-coins">+220</strong>
+            </div>
+            <button id="btn-dungeon-start" class="btn-primary btn-full" type="button" data-i18n="dungeon.start">START RUN ▶</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= IN-GAME HUD OVERLAY (TRANSPARENT OVER CANVAS) ================= -->
+      <section id="hud-gameplay" class="hud-gameplay">
+        <!-- Top Bar -->
+        <div class="hud-top">
+          <div class="hud-player-bars">
+            <div class="hud-bar-row">
+              <span class="bar-label">HP</span>
+              <div class="bar-track hp-track">
+                <div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+                <div id="hud-shield-fill" class="bar-fill shield-fill" style="width: 0%"></div>
+                <span id="hud-hp-text" class="bar-value">120 / 120</span>
+              </div>
+            </div>
+            <div class="hud-bar-row">
+              <span class="bar-label">EN</span>
+              <div class="bar-track en-track">
+                <div id="hud-en-fill" class="bar-fill en-fill" style="width: 100%"></div>
+                <span id="hud-en-text" class="bar-value">100 / 100</span>
+              </div>
+            </div>
+            <div class="hud-chips-row">
+              <div class="hud-weapon-chip" id="hud-weapon-chip">T1 • BO STAFF LV.1</div>
+              <div class="hud-enchant-pill hidden" id="hud-enchant-pill">🍎 ENCHANTED 10.0s</div>
+            </div>
+          </div>
+
+          <!-- Top-Center: Level Indicator & Boss Health Bar -->
+          <div class="hud-top-center">
+            <div class="hud-stage-badge" id="hud-stage-badge">STAGE 1 • URBAN ROOFTOPS</div>
+            <div id="hud-boss-bar" class="hud-boss-bar hidden">
+              <div class="boss-name-row">
+                <span class="boss-skull">☠</span>
+                <span id="hud-boss-name">IRON JUGGERNAUT</span>
+                <span id="hud-boss-hp-pct">100%</span>
+              </div>
+              <div class="boss-hp-track">
+                <div id="hud-boss-hp-fill" class="boss-hp-fill" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-Right: Coins, Settings, Audio, Pause -->
+          <div class="hud-top-right">
+            <div class="stat-pill coins-pill compact">
+              <span class="coin-dot"></span>
+              <span id="hud-coins">0</span>
+            </div>
+            <button id="btn-hud-backpack" class="btn-hud-icon" type="button" aria-label="Backpack">🎒</button>
+            <button id="btn-hud-mute" class="btn-hud-icon" type="button" aria-label="Toggle Sound">🔊</button>
+            <button id="btn-hud-pause" class="btn-hud-icon" type="button" aria-label="Pause Game">⏸</button>
+          </div>
+        </div>
+
+        <!-- Dungeon Minimap & Objective Tracker (only in Dungeon runs) -->
+        <div id="dungeon-hud" class="dungeon-hud hidden">
+          <canvas id="dungeon-mini-canvas" width="460" height="58"></canvas>
+          <div id="dungeon-objective-text" class="dungeon-objective-text">OBJECTIVE: GROUP A →</div>
+        </div>
+
+        <!-- Center Banners (Boss Warning / Stage Clear / Door Prompt) -->
+        <div id="boss-warning-banner" class="boss-warning-banner hidden">
+          <div class="warning-stripe"></div>
+          <div class="warning-text-wrap">
+            <div class="warning-kicker" data-i18n="warning.kicker">⚠ COLOSSAL THREAT DETECTED ⚠</div>
+            <div class="warning-title" data-i18n="warning.title">WARNING: GIANT BOSS</div>
+            <div id="warning-boss-subtitle" class="warning-sub">IRON JUGGERNAUT</div>
+          </div>
+          <div class="warning-stripe"></div>
+        </div>
+
+        <div id="stage-banner-toast" class="stage-banner-toast hidden">
+          <span id="stage-toast-text">ALL ENEMIES DEFEATED — ENTER THE EXIT DOOR!</span>
+        </div>
+
+        <!-- Customizable HUD Layout Toolbar (Visible only when editing layout) -->
+        <div id="hud-edit-toolbar" class="hud-edit-toolbar hidden">
+          <span>DRAG ANY BUTTON OR JOYSTICK TO REPOSITION</span>
+          <div class="hud-edit-actions">
+            <button id="btn-hud-edit-reset" class="btn-danger-ghost" type="button">RESET DEFAULT</button>
+            <button id="btn-hud-edit-done" class="btn-gold" type="button">SAVE LAYOUT</button>
+          </div>
+        </div>
+
+        <!-- Free-Positionable Controls Layer -->
+        <div class="hud-controls" id="hud-controls">
+          <!-- Virtual Analog Stick (Default Movement Mode) -->
+          <div id="ctrl-analog" class="hud-draggable analog-pad" data-ctrl-id="analog">
+            <div class="analog-ring">
+              <span class="analog-hint-up">▲ JUMP</span>
+              <span class="analog-hint-down">▼ FALL</span>
+              <div id="analog-knob" class="analog-knob"></div>
+            </div>
+          </div>
+
+          <!-- D-Pad / Directional Buttons (Alternative Movement Mode) -->
+          <div id="ctrl-dpad" class="hud-draggable dpad-cluster hidden" data-ctrl-id="dpad">
+            <button id="touch-left" class="touch-pad dir-pad" type="button" aria-label="Move Left">◀</button>
+            <button id="touch-right" class="touch-pad dir-pad" type="button" aria-label="Move Right">▶</button>
+            <button id="touch-jump" class="touch-pad jump-pad" type="button" aria-label="Jump">
+              <span>▲</span>
+              <small>JUMP</small>
+            </button>
+          </div>
+
+          <!-- Consumables: Healing Potion & Enchanted Apple -->
+          <button id="touch-potion" class="hud-draggable touch-btn cons-btn potion-btn" data-ctrl-id="potion" type="button" aria-label="Healing Potion">
+            <div class="radial-fill" id="potion-radial"></div>
+            <span class="btn-glyph">🧪</span>
+            <small>POTION <b id="hud-potion-count">3</b></small>
+            <span class="cd-timer-text hidden" id="potion-cd-text"></span>
+          </button>
+
+          <button id="touch-apple" class="hud-draggable touch-btn cons-btn apple-btn" data-ctrl-id="apple" type="button" aria-label="Enchanted Apple">
+            <div class="radial-fill" id="apple-radial"></div>
+            <span class="btn-glyph">🍎</span>
+            <small>APPLE <b id="hud-apple-count">1</b></small>
+            <span class="cd-timer-text hidden" id="apple-cd-text"></span>
+          </button>
+
+          <!-- Action Buttons: Dash, Special, ATK -->
+          <button id="touch-dash" class="hud-draggable touch-btn dash-btn" data-ctrl-id="dash" type="button" aria-label="Dash">
+            <div class="radial-fill" id="dash-radial"></div>
+            <span class="btn-glyph">⚡</span>
+            <small>DASH</small>
+            <span class="cd-timer-text hidden" id="dash-cd-text"></span>
+          </button>
+
+          <button id="touch-special" class="hud-draggable touch-btn special-btn" data-ctrl-id="special" type="button" aria-label="Special Skill">
+            <div class="radial-fill" id="special-radial"></div>
+            <span class="btn-glyph">✦</span>
+            <small id="special-btn-label">SKILL</small>
+            <span class="cd-timer-text hidden" id="special-cd-text"></span>
+          </button>
+
+          <button id="touch-ultimate" class="hud-draggable touch-btn ultimate-btn" data-ctrl-id="ultimate" type="button" aria-label="Weapon Ultimate">
+            <div class="radial-fill" id="ultimate-radial"></div>
+            <span class="btn-glyph">☄</span>
+            <small id="ultimate-btn-label">ULT</small>
+            <span class="cd-timer-text hidden" id="ultimate-cd-text"></span>
+            <span class="ult-meter-text" id="ult-meter-text">0%</span>
+          </button>
+
+          <button id="touch-attack" class="hud-draggable touch-btn attack-btn" data-ctrl-id="attack" type="button" aria-label="Attack">
+            <div class="radial-fill" id="atk-radial"></div>
+            <span class="atk-main-label">ATK</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS, HUD CUSTOMIZATION & DEVELOPER MODE MODAL ================= -->
+      <div id="modal-settings" class="modal-backdrop hidden">
+        <div class="modal-card settings-card">
+          <div class="settings-header">
+            <h3 data-i18n="settings.title">⚙ SETTINGS &amp; HUD</h3>
+            <button id="btn-settings-close" class="btn-ghost" type="button" data-i18n="common.close">✕ CLOSE</button>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Left Column: Audio & Controls -->
+            <div class="settings-col">
+              <div class="settings-block">
+                <h4 data-i18n="settings.language">LANGUAGE</h4>
+                <div class="lang-switch large">
+                  <button class="lang-btn" type="button" data-lang="en">EN — ENGLISH</button>
+                  <button class="lang-btn" type="button" data-lang="id">ID — INDONESIA</button>
+                </div>
+              </div>
+
+              <div class="settings-block">
+                <h4 data-i18n="settings.audio">AUDIO MIXER</h4>
+                <label class="slider-row">
+                  <span data-i18n="settings.music">Music (BGM)</span>
+                  <input id="slider-bgm" type="range" min="0" max="100" value="65" />
+                  <b id="val-bgm">65%</b>
+                </label>
+                <label class="slider-row">
+                  <span data-i18n="settings.sfx">Effects (SFX)</span>
+                  <input id="slider-sfx" type="range" min="0" max="100" value="80" />
+                  <b id="val-sfx">80%</b>
+                </label>
+              </div>
+
+              <div class="settings-block">
+                <h4 data-i18n="settings.controls">CONTROLS &amp; HUD LAYOUT</h4>
+                <div class="mode-toggle-row">
+                  <button id="btn-mode-analog" class="mode-btn active" type="button" data-i18n="settings.analog">🕹 ANALOG STICK</button>
+                  <button id="btn-mode-dpad" class="mode-btn" type="button" data-i18n="settings.dpad">✚ D-PAD BUTTONS</button>
+                </div>
+                <label class="slider-row">
+                  <span data-i18n="settings.scale">Control Scale</span>
+                  <input id="slider-hud-scale" type="range" min="70" max="140" value="100" />
+                  <b id="val-hud-scale">100%</b>
+                </label>
+                <label class="slider-row">
+                  <span data-i18n="settings.opacity">Control Opacity</span>
+                  <input id="slider-hud-opacity" type="range" min="30" max="100" value="85" />
+                  <b id="val-hud-opacity">85%</b>
+                </label>
+                <div class="mode-toggle-row">
+                  <button id="btn-weather-toggle" class="mode-btn active" type="button" data-i18n="settings.weatherOn">🌧 WEATHER FX: ON</button>
+                  <button id="btn-reset-hud-layout" class="btn-ghost" type="button" data-i18n="settings.resetHud">RESET HUD</button>
+                </div>
+                <div class="hud-custom-btns">
+                  <button id="btn-open-hud-editor" class="btn-primary btn-full" type="button" data-i18n="settings.dragLayout">✥ DRAG-AND-DROP LAYOUT</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Secret Developer Mode -->
+            <div class="settings-col">
+              <div class="settings-block dev-block">
+                <h4 data-i18n="settings.devAccess">DEVELOPER ACCESS</h4>
+                <div id="dev-login-form" class="dev-login-form">
+                  <input id="dev-input-name" type="text" placeholder="Developer Name" data-i18n-placeholder="settings.devName" autocomplete="off" />
+                  <input id="dev-input-pass" type="password" placeholder="Password" data-i18n-placeholder="settings.devPass" autocomplete="off" />
+                  <button id="btn-dev-login" class="btn-gold" type="button" data-i18n="settings.unlockDev">UNLOCK DEV</button>
+                  <div id="dev-login-msg" class="dev-msg"></div>
+                </div>
+
+                <div id="dev-panel" class="dev-panel hidden">
+                  <div class="dev-badge" data-i18n="settings.devAuthed">★ DEVELOPER AUTHENTICATED — IVAN</div>
+                  <div class="dev-status-row">
+                    <span id="dev-status" class="dev-status off">DEV OFF</span>
+                    <button id="btn-dev-active" class="btn-gold btn-dev-toggle" type="button" data-i18n="settings.devToggleOn">TURN DEV ON</button>
+                  </div>
+                  <div id="dev-status-hint" class="dev-hint"></div>
+                  <div class="dev-row">
+                    <label data-i18n="settings.jumpLevel">Jump Level:</label>
+                    <input id="dev-level-input" type="number" min="1" max="50" value="50" />
+                    <button id="btn-dev-jump" class="btn-primary" type="button" data-i18n="settings.go">GO</button>
+                  </div>
+                  <button id="btn-dev-final" class="btn-gold btn-full" type="button" data-i18n="settings.jumpFinal">☠ JUMP TO FINAL LEVEL (LV. 50)</button>
+                  <div class="dev-tier-row">
+                    <span data-i18n="settings.equipTier">Equip Tier:</span>
+                    <button class="dev-tier-btn" data-tier="1" type="button">T1</button>
+                    <button class="dev-tier-btn" data-tier="2" type="button">T2</button>
+                    <button class="dev-tier-btn" data-tier="3" type="button">T3</button>
+                    <button class="dev-tier-btn" data-tier="4" type="button">T4</button>
+                    <button class="dev-tier-btn" data-tier="5" type="button">T5</button>
+                    <button class="dev-tier-btn" data-tier="0" type="button">AUTO</button>
+                  </div>
+                  <div class="dev-quick-grid">
+                    <button id="btn-dev-unlock-everything" class="btn-gold" type="button" data-i18n="settings.unlockEverything">★ UNLOCK EVERYTHING</button>
+                    <button id="btn-dev-coins" class="btn-ghost" type="button" data-i18n="settings.coins">+2000 COINS</button>
+                    <button id="btn-dev-supplies" class="btn-ghost" type="button" data-i18n="settings.supplies">REFILL POTION/APPLE</button>
+                    <button id="btn-dev-unlock-all" class="btn-ghost" type="button" data-i18n="settings.unlockAll">UNLOCK LV 1–50</button>
+                    <button id="btn-dev-infinite" class="btn-ghost" type="button" data-i18n="settings.infiniteOff">INFINITE COINS: OFF</button>
+                    <button id="btn-dev-god" class="btn-ghost" type="button" data-i18n="settings.godOff">GOD MODE: OFF</button>
+                    <button id="btn-dev-fullset" class="btn-ghost btn-full" type="button" data-i18n="settings.devFullsetOff">DEV FULLSET: OFF</button>
+                  </div>
+                  <button id="btn-dev-heal" class="btn-primary btn-full" type="button" data-i18n="settings.heal">FULL HEAL IN STAGE</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls & Button Guide (Keyboard + Mobile Touch) -->
+          <div class="settings-block controls-guide-block">
+            <h4 data-i18n="settings.guideTitle">🎮 CONTROLS &amp; BUTTON GUIDE</h4>
+            <div class="controls-guide-grid" id="controls-guide-grid"></div>
+            <p class="guide-footnote" data-i18n="settings.guideFootnote">Analog stick: drag anywhere on the pad — up = jump, down = fast-fall. D-pad mode swaps movement for ◀ ▶ + JUMP. Use DRAG-AND-DROP LAYOUT to reposition any button, plus Control Scale / Opacity to resize the HUD.</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="modal-pause" class="modal-backdrop hidden">
+        <div class="modal-card">
+          <h3 data-i18n="pause.title">GAME PAUSED</h3>
+          <p id="pause-stage-info">Stage 1 — Urban Rooftops</p>
+          <div class="modal-btn-stack">
+            <button id="btn-pause-resume" class="btn-primary" type="button" data-i18n="pause.resume">RESUME</button>
+            <button id="btn-pause-backpack" class="btn-gold" type="button" data-i18n="pause.backpack">🎒 BACKPACK &amp; WEAPON SWITCH</button>
+            <button id="btn-pause-settings" class="btn-ghost" type="button" data-i18n="pause.settings">⚙ CONTROLS &amp; SETTINGS</button>
+            <button id="btn-pause-restart" class="btn-ghost" type="button" data-i18n="pause.restart">RESTART STAGE</button>
+            <button id="btn-pause-armory" class="btn-gold" type="button" data-i18n="pause.armory">ARMORY</button>
+            <button id="btn-pause-map" class="btn-ghost" type="button" data-i18n="pause.map">EXIT TO MAP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= BACKPACK (WEAPONS & CONSUMABLES) ================= -->
+      <div id="modal-backpack" class="modal-backdrop hidden">
+        <div class="modal-card backpack-card">
+          <div class="settings-header">
+            <h3 data-i18n="backpack.title">🎒 BACKPACK</h3>
+            <button id="btn-backpack-close" class="btn-ghost" type="button" data-i18n="backpack.close">✕ CLOSE</button>
+          </div>
+          <p class="backpack-note" id="backpack-note" data-i18n="backpack.note">Combat is paused while the backpack is open. Equip any unlocked weapon — older weapons are never lost.</p>
+          <div class="backpack-section">
+            <h4><span data-i18n="backpack.section">WEAPON ARSENAL</span> <span class="backpack-sub" data-i18n="backpack.sectionSub">(unlocked tiers can be switched anytime)</span></h4>
+            <div id="backpack-weapons" class="backpack-weapons"></div>
+          </div>
+          <div class="backpack-consumables">
+            <div class="backpack-consumable"><span data-i18n="backpack.potions">🧪 Healing Potions</span> <strong id="backpack-potion-stock">3</strong></div>
+            <div class="backpack-consumable"><span data-i18n="backpack.apples">🍎 Enchanted Apples</span> <strong id="backpack-apple-stock">1</strong></div>
+            <span class="backpack-consumable-hint" data-i18n="backpack.hint">Restock consumables in the ARMORY.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= STAGE VICTORY / FINAL CAMPAIGN COMPLETE MODAL ================= -->
+      <div id="modal-victory" class="modal-backdrop hidden">
+        <div class="modal-card victory-card">
+          <div id="victory-crown" class="victory-crown hidden">👑 ROYAL CHAPTER CLEARED 👑</div>
+          <h3 id="victory-title">STAGE CLEARED!</h3>
+          <p id="victory-subtitle">Next stage unlocked on the Campaign Map.</p>
+
+          <div class="victory-rewards">
+            <div class="reward-box">
+              <span class="reward-label" data-i18n="victory.coins">COINS EARNED</span>
+              <strong id="victory-coins">+0</strong>
+            </div>
+            <div class="reward-box" id="victory-cores-box">
+              <span class="reward-label" data-i18n="victory.cores">EVO CORES</span>
+              <strong id="victory-cores">+0</strong>
+            </div>
+            <div class="reward-box">
+              <span class="reward-label" data-i18n="victory.combo">MAX COMBO</span>
+              <strong id="victory-combo">0x</strong>
+            </div>
+          </div>
+
+          <div id="victory-evo-panel" class="victory-evo-panel hidden">
+            <div class="evo-panel-badge" data-i18n="victory.evoBadge">★ WEAPON EVOLVED ★</div>
+            <div id="victory-evo-name" class="evo-panel-name">TIER 2: SHADOW STEEL KATANA</div>
+            <div id="victory-evo-desc" class="evo-panel-desc">Unlocked through the Royal Grand Gate!</div>
+          </div>
+
+          <div class="modal-btn-row">
+            <button id="btn-victory-map" class="btn-ghost" type="button" data-i18n="victory.map">CAMPAIGN MAP</button>
+            <button id="btn-victory-armory" class="btn-gold" type="button" data-i18n="victory.armory">ARMORY</button>
+            <button id="btn-victory-next" class="btn-primary" type="button" data-i18n="victory.next">NEXT STAGE ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DEFEAT MODAL ================= -->
+      <div id="modal-defeat" class="modal-backdrop hidden">
+        <div class="modal-card defeat-card">
+          <h3 data-i18n="defeat.title">DEFEATED</h3>
+          <p id="defeat-subtitle" data-i18n="defeat.sub">Upgrade your weapon or stock Potions &amp; Enchanted Apples in the Armory!</p>
+          <div class="modal-btn-row">
+            <button id="btn-defeat-map" class="btn-ghost" type="button" data-i18n="defeat.map">CAMPAIGN MAP</button>
+            <button id="btn-defeat-armory" class="btn-gold" type="button" data-i18n="defeat.armory">ARMORY</button>
+            <button id="btn-defeat-retry" class="btn-primary" type="button" data-i18n="defeat.retry">RETRY ↻</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered Classic Scripts -->
+  <script defer src="src/core/i18n.js"></script>
+  <script defer src="src/data/wardrobe.js"></script>
+  <script defer src="src/core/storage.js"></script>
+  <script defer src="src/core/audio.js"></script>
+  <script defer src="src/data/weapons.js"></script>
+  <script defer src="src/data/levels.js"></script>
+  <script defer src="src/engine/entities.js"></script>
+  <script defer src="src/engine/input.js"></script>
+  <script defer src="src/engine/renderer.js"></script>
+  <script defer src="src/engine/titleScene.js"></script>
+  <script defer src="src/engine/game.js"></script>
+  <script defer src="src/ui/screens.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
